@@ -1354,6 +1354,66 @@ class String2Stringc4a72f59(PythonProfile):
     )
 
 
+
+# Auto-generated profile for skorch-dev/skorch (python)
+# Commit: 90add47440c4322e3c791e335591aedd7a117960
+# Generated: 2025-10-16T02:28:24.320843
+# Integration: Copy to swesmith/profiles/python.py
+
+@dataclass
+class Skorch90add474(RepoProfile):
+    owner: str = "skorch-dev"
+    repo: str = "skorch"
+    commit: str = "90add47440c4322e3c791e335591aedd7a117960"
+    test_cmd: str = "pytest -x --tb=short"
+    timeout: int = 300 * 10  # 5 minutes timeout for skorch tests
+
+    @property
+    def dockerfile(self):
+        return f"""FROM python:3.11-slim
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \\
+    git \\
+    build-essential \\
+    procps \\
+    && rm -rf /var/lib/apt/lists/*
+
+# Set working directory
+WORKDIR /testbed
+
+# Clone the repository
+RUN git clone https://github.com/{self.mirror_name} .
+
+# Upgrade pip and install the package with test dependencies
+RUN python -m pip install --upgrade pip && \\
+    python -m pip install torch --index-url https://download.pytorch.org/whl/cpu && \\
+    python -m pip install '.[test,dev]' && \\
+    python -m pip install pytest-pretty
+
+# Install additional dependencies
+RUN pip install tokenizers transformers huggingface-hub pandas
+
+# Install the package in development mode
+RUN python -m pip install -e .
+
+# Set the default command
+CMD ["/bin/bash"]
+"""
+
+    def log_parser(self, log: str) -> dict[str, str]:
+        # Generic parser - customize based on your test framework
+        test_status_map = {}
+        for line in log.split("\n"):
+            if "PASS" in line:
+                test_status_map[line.strip()] = "PASSED"
+            elif "FAIL" in line:
+                test_status_map[line.strip()] = "FAILED"
+        return test_status_map
+
+
+
+
 # Register all Python profiles with the global registry
 for name, obj in list(globals().items()):
     if (
@@ -1362,3 +1422,13 @@ for name, obj in list(globals().items()):
         and obj.__name__ != "PythonProfile"
     ):
         registry.register_profile(obj)
+
+# Register all RepoProfile subclasses (for auto-generated profiles)
+for name, obj in list(globals().items()):
+    if (
+        isinstance(obj, type)
+        and issubclass(obj, RepoProfile)
+        and obj.__name__ not in {"RepoProfile", "PythonProfile"}
+    ):
+        registry.register_profile(obj)
+

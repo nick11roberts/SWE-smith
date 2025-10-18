@@ -129,8 +129,10 @@ def main(
     )
 
     # Clone repository, identify valid candidates
-    print("Cloning repository...")
+    print("Creating mirror repository...")
     rp = registry.get(repo)
+    rp.create_mirror()
+    print("Cloning repository...")
     rp.clone()
     print("Extracting candidates...")
     candidates = rp.extract_entities()
